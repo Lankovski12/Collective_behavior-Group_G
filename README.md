@@ -20,8 +20,8 @@ Instead of identical agents, each agent gets parameters for:
 - **belief strength**: how strongly it holds its belief.
 
 Our central question is **how the share of speakers needed for a majority
-shift changes with these traits and with group size.** We plan to parameterise
-the agents with real-world personality and political-attitude survey data.
+shift changes with these traits and with group size.** The traits are
+parameterised with data from the European Social Survey (ESS, Round 11).
 
 ### Starting point
 
@@ -51,7 +51,14 @@ Further reference points:
 ├── src/speaking_out/     the model package
 │   ├── model.py          higher-order naming game (Mesa model)
 │   └── viz.py            visualisation components for the app
-├── tests/                pytest tests of the baseline model
+├── tests/                pytest tests of the model
+├── survey/               ESS preprocessing, survey-based agents, verification
+│   ├── prepare_traits.py     ESS answers -> four traits (linear and ridit mapping)
+│   ├── empirical_model.py    model whose agents are drawn from ESS respondents
+│   ├── compare_mappings.py   simulations: baseline vs. linear vs. ridit mapping
+│   ├── verify_baseline.py    extended model vs. results of the first report
+│   ├── verify_extensions.py  checks against known results (k=2, b and s rescale time)
+│   └── pilot_conformity.py   pilot result: spread of conformity vs. baseline
 ├── figures/              outputs of reproduce.py (CSV data + figures)
 ├── app.py                interactive Solara app
 ├── reproduce.py          reproduces the figures in the report
@@ -102,6 +109,31 @@ python reproduce.py           # full reproduction (takes a while)
 
 CSV files and figures are written to `figures/`.
 
+### Survey data (ESS)
+
+The raw ESS data may not be redistributed, so they are not in this repository.
+Register (free) on the [ESS Data Portal](https://ess.sikt.no/), download the
+Round 11 integrated file (edition 4.2, [doi:10.21338/ess11e04_2](https://doi.org/10.21338/ess11e04_2))
+as CSV and unpack it into `ESS11e04_2/` (ignored by git). Then:
+
+```bash
+python survey/prepare_traits.py ESS11e04_2/ESS11e04_2.csv --country SI
+python survey/compare_mappings.py results/survey/traits_SI.csv --quick
+```
+
+Trait tables, histograms and model parameters are written to `results/survey/`
+(also ignored by git, as it contains respondent-level data).
+
+### Verification
+
+```bash
+python reproduce.py                                    # extended code, writes figures/abm.csv
+git show 0108ef8:figures/abm.csv > abm_old_code.csv    # results of the first report
+python survey/verify_baseline.py abm_old_code.csv figures/abm.csv
+python survey/verify_extensions.py
+python survey/pilot_conformity.py                      # pilot result in the report
+```
+
 ### Tests
 
 ```bash
@@ -123,7 +155,7 @@ submitted.
 
 ## Report
 
-**[Read the latest report (PDF)](reports/report_1.pdf)**: *Speaking Out: Critical Mass in Group Discussions with Heterogeneous Agents* 
+**[Read the latest report (PDF)](reports/second_report_group_g.pdf)**: *Speaking Out: Critical Mass in Group Discussions with Heterogeneous Agents* 
 
 The LaTeX source is in [`paper/`](paper/).
 
@@ -159,3 +191,5 @@ The LaTeX source is in [`paper/`](paper/).
 | ----------- | ------------------------------------------------- |
 | 23. 10. 2026 | Repository created, project plan written.        |
 | 13. 11. 2026 | Reimplementation completed, first report written. |
+| 4. 12. 2026  | Heterogeneous agents (boldness, conformity, tolerance, belief strength) implemented. |
+| 11. 12. 2026 | Second report: detailed methods, ESS survey data, verification. |

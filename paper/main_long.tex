@@ -1,0 +1,649 @@
+\documentclass[9pt,twoside]{pnas-new}
+% Use the lineno option to display guide line numbers if required.
+
+\articletype{Second report}%%%% Article topic/classification
+
+\templatetype{pnasmathematics} % Choose template
+% {pnasresearcharticle} = Template for a two-column research article
+% {pnasmathematics} = Template for a one-column mathematics article
+% {pnasinvited} = Template for a PNAS invited submission
+%\onecolumn
+
+% \todo{...} marks open points in redd
+\providecommand{\todo}[1]{{\color{red}#1}}
+
+\begin{document}
+
+\title{Speaking Out: Critical Mass in Group Discussions with Heterogeneous Agents}
+
+\author[a]{Lana Tkalčič}
+\author[a]{Matjaž Kranjčec}
+\affil[a]{University of Ljubljana, Faculty of Computer and Information Science}
+
+%\authorcontributions{...}   % lahko izbrišeš ali izpolniš
+\correspondingauthor{E-mail: lt80473@student.uni-lj.si, mk92169@student.uni-lj.si}
+
+
+\keywords{agent-based model $|$ critical mass $|$ social conventions $|$ opinion dynamics}
+
+\begin{abstract}
+How many people have to speak out in a group discussion before the majority adopts their view? The theory of critical mass states that a committed minority can overturn an established social convention once it exceeds a threshold size. Experiments and models place this threshold anywhere from a few percent to 40\% of the population, depending on how individuals interact and how readily they change their minds. These models, however, treat all individuals as identical, although people differ in their willingness to voice an opinion, in their susceptibility to social pressure and in their tolerance of disagreement. In this first report, we review the relevant concepts and models and reimplement the higher-order naming game of Iacopini \emph{et al.}, in which a committed minority interacts with the rest of the population in groups of three. Agent-based simulations agree with the mean-field description and recover the published behaviour: the critical mass is about 12.5\% when agreement always succeeds, falls to about 3\% when agents only partly yield to the group, and when agents are too reluctant to yield, no single convention prevails. Finally, we outline how we will extend the model with agents that differ in boldness, conformity, tolerance and strength of belief.
+\end{abstract}
+
+\maketitle
+\ifthenelse{\boolean{shortarticle}}{\ifthenelse{\boolean{singlecolumn}}{\abscontentformatted}{\abscontent}}{}
+\firstpage[1]{8}
+
+\section{Introduction}
+
+Social conventions, such as the words we use or the opinions we are willing to
+voice, are usually very stable, yet they sometimes change abruptly. A common
+explanation is the existence of a \emph{tipping point}: once the number of
+people who openly support an alternative exceeds a \emph{critical mass}, the
+rest of the population follows. The idea goes back to threshold models of
+collective behaviour~\cite{granovetter1978threshold} and to studies of
+minorities in organisations, which argued that a minority of less than about
+15\% is treated as a token, whereas a larger one can begin to shape the culture
+of the group~\cite{kanter1977some}. Centola
+\emph{et al.}~\cite{centola2018experimental} tested the idea in an online
+experiment: groups first agreed on a name, then a committed minority was
+introduced, and the established convention was overturned once the minority
+reached about 25\% of the group.
+
+\paragraph*{The naming game and committed minorities}
+The simplest model of how a convention emerges is the naming game
+(NG)~\cite{steels1995self,baronchelli2006sharp}. Each agent keeps a list of
+names, its \emph{vocabulary}, for the same object. In each interaction, a
+speaker utters one of its names to a listener. If the listener already knows
+the name, both keep only that name; otherwise, the listener adds it to its
+vocabulary. In a well-mixed population, this local rule always leads to global
+agreement on a single name~\cite{baronchelli2006sharp}.
+Baronchelli \emph{et al.}~\cite{baronchelli2007nonequilibrium} introduced a
+parameter $\beta$, the probability that a successful interaction actually ends
+in agreement; for $\beta<1/3$, consensus is lost and two names coexist.
+Xie \emph{et al.}~\cite{xie2011social} added a fraction $p$ of
+\emph{committed} agents, who hold one name and never change it. Such a
+minority overturns a convention held by everyone else only if $p$ exceeds about
+10\%, and the threshold rises to as much as 40\% when commitment is
+weaker~\cite{niu2017impact}. These and related models of social dynamics are
+reviewed in~\cite{castellano2009statistical}.
+
+\paragraph*{Group interactions}
+Real discussions rarely take place in pairs. Interactions that involve several
+people at once are naturally described as hyperedges of a
+hypergraph~\cite{battiston2020networks}. Iacopini
+\emph{et al.}~\cite{iacopini2022group}, the starting point of our project,
+extended the NG with committed minorities to group interactions. In their
+model, a speaker addresses a whole group, and the group converges on the
+spoken name only if all listeners already know it. Their central result is
+that group interactions can strongly lower the critical mass: when agents are
+only partly susceptible to social influence (intermediate $\beta$), a committed
+minority of a few percent is enough to overturn the convention, far below the
+10\% of the pairwise model. They also showed that the outcome depends on the
+size of the groups in a non-monotonic way.
+
+\paragraph*{Bounded confidence and the spiral of silence}
+Two further lines of research motivate our extensions. In bounded-confidence
+models~\cite{deffuant2000mixing,hegselmann2002opinion}, two agents influence
+each other only if their opinions are sufficiently close. This confidence bound
+acts as a \emph{tolerance} and determines whether the population reaches
+consensus or splits into clusters. The theory of the spiral of
+silence~\cite{noelleneumann1974spiral} states that people who believe their
+opinion to be in the minority tend to stay silent, which makes that opinion
+appear even less popular. The willingness to speak out differs between
+individuals and can be measured with surveys~\cite{hayes2005willingness}, and
+recent models show how the gap between private and expressed opinions distorts
+what a population perceives as the majority
+view~\cite{gaisbauer2020dynamics,vilone2023modelling}. Classic experiments
+further show that individuals differ in how strongly they yield to a
+majority~\cite{asch1956studies} and that a \emph{consistent} minority can shift
+the judgement of the majority~\cite{moscovici1969influence}.
+
+\paragraph*{Our approach}
+In all the critical-mass models above, every non-committed agent follows the
+same rule with the same parameters. We ask how the share of committed speakers
+needed to shift the majority changes when individuals differ in their
+\emph{boldness} (how likely they are to speak), \emph{conformity} (how readily
+they give up their view), \emph{tolerance} (how much disagreement they accept)
+and \emph{belief strength}. In this first report, we (i) review the relevant
+concepts and models, (ii) reimplement the baseline model of Iacopini
+\emph{et al.}~\cite{iacopini2022group} for groups of three and compare it with
+their mean-field description, and (iii) outline how we will introduce agents
+with heterogeneous traits, parameterised with survey data.
+
+\section{Methods} % Working on it - Matjaž
+
+\subsection{Baseline model}
+We follow the model of Iacopini \emph{et al.}~\cite{iacopini2022group} on a
+homogeneously mixed population of $N$ agents. Each agent holds a vocabulary 
+$V_i\subseteq\{A,B\}, V_i\neq\emptyset$, meaning it is in one of the states A, B or AB. 
+A fraction $p$ of the agents forms
+the committed set $\mathcal C$ ($|\mathcal C|=\mathrm{round}(pN)$); these agents
+hold $V_i=\{A\}$ for the whole simulation. All other agents start with
+$V_i=\{B\}$, so B is the established convention.
+
+In each interaction, $k=3$ distinct agents are drawn uniformly at random. One of
+them is the speaker $\sigma$ and the other $k-1$ are the hearers $H$. The speaker
+utters a name $w$ drawn uniformly from $V_\sigma$. Let
+\begin{equation}
+u=\frac{|\{j\in H:\ w\notin V_j\}|}{k-1}
+\label{eq:u}
+\end{equation}
+be the share of hearers that do not know $w$. Under the unanimity rule,
+agreement is possible only if $u=0$. In that case, with probability $\beta$, every
+non-committed member of the group sets $V_i\leftarrow\{w\}$; with probability
+$1-\beta$ nothing changes. If $u>0$, every hearer that does not know $w$ updates
+$V_j\leftarrow V_j\cup\{w\}$. One random number is drawn per interaction and
+shared by the whole group, so all members succeed or fail together. Time is
+measured as $t=n_\mathrm{int}/N$, where $n_\mathrm{int}$ is the number of
+interactions.
+
+\subsection{Mean-field description}\label{sec:mf}
+Let $n_A$, $n_B$ and $n_{AB}$ denote the fractions of agents that are not
+committed and hold only A, only B, or both names, so that
+$n_A+n_B+n_{AB}+p=1$. In a large, well-mixed population, the three members of a
+group can be treated as independent. A speaker utters A with probability
+$P_A=n_A+p+n_{AB}/2$ and B with probability $P_B=n_B+n_{AB}/2$, and a listener
+knows A with probability $q_A=1-n_B$ and B with probability $q_B=1-n_A-p$.
+Summing the expected changes over all possible groups gives, up to a constant
+rescaling of time, for the unanimity rule
+\begin{align}
+\frac{dn_A}{dt} &= \beta\, n_{AB}\left(\tfrac12\, q_A^{2} + 2P_A\, q_A\right) - 2P_B\, n_A, \label{eq:mfA}\\
+\frac{dn_B}{dt} &= \beta\, n_{AB}\left(\tfrac12\, q_B^{2} + 2P_B\, q_B\right) - 2P_A\, n_B. \label{eq:mfB}
+\end{align}
+In Eq.~\ref{eq:mfA}, the first term describes an AB speaker whose name A is
+accepted by both listeners, the second an AB listener who adopts A together with
+the rest of the group, and the last an A agent who hears B and learns it.
+Eq.~\ref{eq:mfB} is obtained by exchanging A and B, with the committed agents
+counted among the holders of A. Expanded, Eqs.~\ref{eq:mfA}--\ref{eq:mfB} are
+equivalent to Eq.~1 of~\cite{iacopini2022group}.
+
+For the union rule, under which one hearer who knows the spoken name is enough
+for an agreement (our $\tau_i=1/2$ for $k=3$), we use Eq.~2
+of~\cite{iacopini2022group}, with $n_{AB}=1-n_A-n_B-p$:
+\begin{align}
+\frac{dn_A}{dt} &= 2(\beta-1)n_A^2n_B+\left(\tfrac52\beta-1\right)n_A^2n_{AB}-2n_An_B^2
++(6\beta-3)n_An_Bn_{AB} \nonumber\\
+&\quad+(4\beta-1)n_An_{AB}^2+3\beta n_Bn_{AB}^2+\tfrac32\beta n_{AB}^3
++p^2\!\left(2\beta n_B+\tfrac52\beta n_{AB}\right) \nonumber\\
+&\quad+p\left[2(2\beta-1)n_An_B+(5\beta-1)n_An_{AB}+6\beta n_Bn_{AB}+4\beta n_{AB}^2\right],
+\label{eq:mfAu}\\
+\frac{dn_B}{dt} &= 2(\beta-1)n_B^2n_A+\left(\tfrac52\beta-1\right)n_B^2n_{AB}-2n_Bn_A^2
++(6\beta-3)n_Bn_An_{AB} \nonumber\\
+&\quad+(4\beta-1)n_Bn_{AB}^2+3\beta n_An_{AB}^2+\tfrac32\beta n_{AB}^3-2p^2n_B \nonumber\\
+&\quad-p\left[2n_B^2+(3-3\beta)n_Bn_{AB}-2\beta n_{AB}^2+4n_An_B\right].
+\label{eq:mfBu}
+\end{align}
+We checked both rules by summing the expected change over all combinations of
+speaker and hearers of the types A, B, AB and committed. The expanded
+Eqs.~\ref{eq:mfA}--\ref{eq:mfB} reproduce Eq.~1 of~\cite{iacopini2022group}
+term by term, and Eqs.~\ref{eq:mfAu}--\ref{eq:mfBu} reproduce Eq.~2.
+
+We integrate the equations numerically from $n_A=n_{AB}=0$ and $n_B=1-p$ until
+they reach a stationary state. As the order parameter we use the stationary
+fraction of agents that hold only A, including the committed ones,
+$n_A^{*}+p$. We define the critical mass $p_c(\beta)$ as the smallest $p$ for
+which $n_A^{*}+p>1/2$, and we locate it by bisection.
+
+\subsection{Heterogeneous agents}
+We give each agent four traits in $[0,1]$ that replace the global
+parameters of the baseline.
+\begin{itemize}
+\item \textbf{Boldness} $b_i$. When agent $i$ is the speaker, it speaks with
+probability $b_i$. Otherwise it stays silent: the interaction is counted, but no
+name is revealed and no vocabulary changes.
+\item \textbf{Conformity} $c_i$. This is an individual version of $\beta$. When
+the agreement condition holds for $i$, it adopts the spoken name with
+probability $c_i$.
+\item \textbf{Tolerance} $\tau_i$. Agent $i$ accepts an agreement if $u\le\tau_i$.
+For $k=3$, $u\in\{0,\tfrac12,1\}$; $\tau_i=0$ is the unanimity rule,
+$\tau_i=\tfrac12$ accepts the name if at least one hearer knows it, and
+$\tau_i=1$ accepts any name.
+\item \textbf{Belief strength} $s_i$. In each interaction, agent $i$ ignores the
+group entirely, neither adopting nor learning any name, with probability $s_i$.
+Committed agents are the limit $s_i=1$.
+\end{itemize}
+
+Taken together, a single interaction proceeds as follows.
+\begin{enumerate}
+\item Draw the group $(\sigma,H)$ without replacement.
+\item With probability $1-b_\sigma$, stop (silence).
+\item Draw $w$ uniformly from $V_\sigma$ and compute $u$ (Eq.~\ref{eq:u}).
+\item Draw $\xi\sim U(0,1)$, shared by the group (\emph{group coin}), or an
+independent $\xi_i\sim U(0,1)$ for each member (\emph{agent coin}).
+\item For each member $i$ of the group, including the speaker, draw $\rho_i\sim U(0,1)$.
+\begin{equation}
+V_i\leftarrow
+\begin{cases}
+V_i & \text{if } i\in\mathcal C \text{ or } \rho_i<s_i,\\
+\{w\} & \text{else if } u\le\tau_i \text{ and } \xi_{(i)}<c_i,\\
+V_i\cup\{w\} & \text{otherwise,}
+\end{cases}
+\label{eq:update}
+\end{equation}
+where $\xi_{(i)}=\xi$ for the group coin and $\xi_i$ for the agent coin.
+\end{enumerate}
+For a non-committed agent, the probability of switching to $\{w\}$ in one
+interaction is therefore $(1-s_i)\,\mathbf 1[u\le\tau_i]\,c_i$. Learning without
+switching ($V_i\cup\{w\}$) occurs when the agent is not resisting and does not
+switch. For $b_i=1$, $c_i=\beta$, $\tau_i=0$, $s_i=0$ and the group coin, Eq.~\ref{eq:update} reduces to the baseline: the unanimity case switches
+with probability $\beta$ and otherwise leaves the vocabulary unchanged because all
+members already know $w$, while for $u>0$ each hearer that does not know $w$
+learns it.
+
+Two properties of the rule are worth stating. First, tolerance is evaluated per
+agent, so agents in the same group can end in different states (one adopts $w$,
+another only learns it) when their $\tau_i$ differ. Second, with the group coin
+and heterogeneous $c_i$, the members that switch are exactly those with
+$c_i>\xi$. The agent coin removes this coupling.
+
+\subsection{Trait distributions and committed agents}
+For synthetic scans, each trait is drawn independently for every agent from a Beta
+distribution with a given mean $\mu$ and standard deviation $\sigma$,
+$\mathrm{Beta}(\mu\kappa,(1-\mu)\kappa)$ with
+$\kappa=\mu(1-\mu)/\sigma^2-1$. We cap the variance at
+$0.99\,\mu(1-\mu)$ so that $\kappa>0$. For $\sigma=0$ or $\mu\in\{0,1\}$, the trait
+is constant. The mean conformity is $\beta$, so that $\sigma_c=0$ recovers the
+baseline. The committed agents are chosen either uniformly at random (\emph{random})
+or as the $\mathrm{round}(pN)$ agents with the highest boldness (\emph{boldest});
+ties are broken by agent index. Committed agents keep their drawn boldness $b_i$,
+so a less bold committed agent speaks less often.
+
+\subsection{Survey data}\label{sec:survey}
+To give the agents realistic traits, we estimate the trait distributions from
+the European Social Survey (ESS)~\cite{ess2024round11}. No survey measures the
+four traits of our model directly, so we looked for a dataset that (i) is
+openly available for research, (ii) measures proxies of all four traits in the
+\emph{same} respondents, so that correlations between traits are preserved,
+(iii) uses a large probability sample with survey weights, and (iv) includes
+Slovenia. We considered three alternatives. The open IPIP five-factor
+personality data contain a large online sample, but no measures of
+conformity or political conviction and no sampling design. A US survey on the
+spiral of silence~\cite{hampton2014social} measures the willingness to speak
+out almost directly, but none of the other traits. The ESS is the only
+candidate that meets all four criteria. It contains the Human Values Scale,
+which measures the basic values of Schwartz~\cite{schwartz2012overview}
+and has been validated across European countries~\cite{davidov2008bringing},
+together with questions on political interest, political participation and
+left--right self-placement.
+
+We use ESS Round 11 (fieldwork 2023--2024, data edition 4.2) and map
+the answers of every respondent to four numbers in $[0,1]$
+(Table~\ref{tab:traits}). The Human Values Scale items describe a person, and
+respondents rate how much this person is like them on a scale from 1 (very
+much like me) to 6 (not like me at all), so we reverse them.
+\begin{itemize}
+\item \textbf{Conformity} $c_i$ is the mean of the two items of the Schwartz
+value \emph{conformity}: it is important to do what one is told and follow
+rules, and to always behave properly.
+\item \textbf{Tolerance} $\tau_i$ is based on the item stating that it is
+important to listen to people who are different, and to understand them even
+when one disagrees with them.
+\item \textbf{Belief strength} $s_i=|x_i-5|/5$ measures how far the
+left--right self-placement $x_i\in\{0,\dots,10\}$ lies from the centre of the
+scale.
+\item \textbf{Boldness} $b_i$ is the mean of political interest, rescaled to
+$[0,1]$, and the share of five forms of voicing an opinion that the respondent
+used in the last twelve months: contacting a politician, wearing a badge,
+signing a petition, taking part in a demonstration and posting about politics
+online.
+\end{itemize}
+Answers such as ``don't know'' or ``refusal'' are treated as missing, and we
+keep only respondents with all four traits. Most of the lost respondents did
+not place themselves on the left--right scale (16\% in Slovenia, 15\% in all
+countries). This leaves 1025 of 1248 respondents in Slovenia and 41\,888 of
+50\,116 in all countries. All statistics use the ESS analysis weights.
+
+The traits are only weakly correlated with each other, but the
+correlations have the expected signs. Respondents with a stronger political
+conviction are bolder (correlation $0.20$ in Slovenia, $0.18$ in all
+countries), and more conformist respondents are less bold ($-0.11$ and
+$-0.14$). Conformity in Slovenia is slightly higher than the average of all
+countries, and boldness is slightly lower.
+
+\begin{table}
+\centering
+\caption{Traits of the agents, the ESS items they are built from, and their
+weighted mean and standard deviation for Slovenia (SI, 1025 respondents) and
+for all participating countries (All, 41\,888 respondents).}
+\label{tab:traits}
+\begin{tabular}{lllcc}
+\toprule
+Trait & ESS items & Mapping to $[0,1]$ & SI & All \\
+\midrule
+Conformity $c_i$ & \texttt{ipfrulea}, \texttt{ipbhprpa} & $(6-\bar{x})/5$ & 0.67 (0.20) & 0.60 (0.22) \\
+Tolerance $\tau_i$ & \texttt{ipudrsta} & $(6-x)/5$ & 0.79 (0.17) & 0.75 (0.21) \\
+Belief $s_i$ & \texttt{lrscale} & $|x-5|/5$ & 0.31 (0.34) & 0.33 (0.31) \\
+Boldness $b_i$ & \texttt{polintr} + 5 acts$^{*}$ & mean of two shares & 0.28 (0.19) & 0.32 (0.21) \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\addtabletext{$^{*}$\texttt{contplt}, \texttt{badge}, \texttt{sgnptit},
+\texttt{pbldmna}, \texttt{pstplonl}. Values are given as mean (standard
+deviation).}
+\end{table}
+
+We use the survey data in two ways. In the first, we pass only the mean and
+the standard deviation of every trait to the model, which draws the traits
+independently from Beta distributions. In the second, every agent receives the
+traits of one respondent, drawn with replacement with probability proportional
+to the survey weight. This keeps the correlations between traits and the exact
+shape of their distributions, for example the large number of respondents who
+never voice an opinion in public. Comparing the two shows whether the
+correlations between traits matter for the critical mass. Committed agents
+keep $s_i=1$ in both cases.
+
+The mapping from survey answers to model parameters is a modelling choice and
+not a measurement, so we compare two mappings. The \emph{linear} mapping above
+treats the distances between neighbouring answers as equal. This assumes an
+interval scale, whereas the answers are only ordinal: we know that ``very much
+like me'' is more than ``like me'', but not by how much. For an ordinal scale,
+only transformations that preserve the order of the answers are
+admissible~\cite{stevens1946theory}. Our second mapping therefore uses only
+this order. Each respondent receives the \emph{ridit}~\cite{bross1958use} of
+each trait, $R(x)=P(X<x)+\tfrac12P(X=x)$: the weighted share of respondents with a lower value plus half the share with
+the same value. As the reference population we take the pooled sample of all
+countries, so that differences between countries are preserved and the pooled
+mean is $1/2$ by construction. Respondents with the same answer get the same
+ridit, a higher answer always gives a higher ridit, and the rank
+correlations between traits are unchanged.
+
+The ridit fixes the order of the respondents but not the values of the
+parameters: its distribution is close to uniform by construction, which is
+again a choice. We therefore also treat the ridit $u_i$ as a position and map
+it to a parameter with a distribution $F$ of our choice,
+$c_i=F^{-1}(u_i)$, for example a Beta distribution with a given mean and
+spread, or a threshold that gives $\tau_i=1/2$ to a chosen share of the
+population. Ties are broken at random inside the band of each answer, so that
+$F$ is matched exactly. This is a copula construction~\cite{nelsen2006introduction}:
+the dependence between traits comes from the survey, and the marginal
+distributions are model parameters that we vary. We also considered fuzzy
+membership functions~\cite{zadeh1965fuzzy}, as they also map verbal answers to
+$[0,1]$. A degree of membership is, however, not a probability, and the shape
+of the membership function would again be our choice, so this approach would
+not remove the arbitrariness of the mapping.
+
+Several points need particular care. First, in groups of three the tolerance
+$\tau_i$ matters only through the thresholds $1/2$ and $1$: agents with
+$\tau_i\ge1/2$ accept an agreement even when one listener does not know the
+name, which corresponds to the union rule of~\cite{iacopini2022group}. With the
+linear mapping, this share is 95\% in Slovenia and 89\% in all countries, so
+almost all agents follow the union rule. With the ridit, the share falls to 79\% and 68\%. Second, the
+linear mapping sends the end points of a scale to exactly $0$ or $1$.
+Respondents at either end of the left--right scale get $s_i=1$ and never
+change their vocabulary, so they act as agents committed to B (11\% in
+Slovenia, 8\% in all countries). Likewise, agents with $c_i=0$ never adopt an agreement and agents
+with $b_i=0$ never speak (0.2\% and 12\% in Slovenia, 0.7\% and 12\% in
+all countries). The ridit avoids exact $0$ and
+$1$, but gives every respondent a positive value, including those in the
+centre of the left--right scale. Third, a common factor in all boldness values
+only rescales time, so what matters is the spread of $b_i$ and its relation
+to the other traits. We will compare both mappings in simulations, test how
+sensitive the results are to the chosen marginal distributions, and compare
+the results for Slovenia with those for all countries.
+
+\subsection{Simulations and outcome measures}\label{sec:sim}
+Each run starts with $V_i=\{A\}$ for the committed agents and $V_i=\{B\}$ for all
+others, and ends when all agents hold the same vocabulary or after $n_\mathrm{int}^{\max}=10^6$ 
+interactions ($t=1000$ for $N=1000$). We record $n_A$, $n_B$ and $n_{AB}$ once per unit of time
+($N$ interactions); as in the first report, committed agents are counted
+in $n_A$. The outcome of a run is
+$o=n_A+p$: its final value if the run reached consensus, and otherwise its mean
+over the last 100 units of time ($100N$ interactions), which removes the
+fluctuations of the coexistence state. A run \emph{tips} if $o>1/2$, the same
+criterion as in the mean-field description. This criterion also applies when consensus on A is impossible, for
+example when some agents have $s_i=1$ or $c_i=0$. For runs that can reach consensus, it
+coincides with consensus on A. Every point is the mean of $R$ independent runs
+with different seeds. The critical mass in the simulations is given as an
+interval of the $p$ grid, from the largest $p$ at which no run tips to the
+smallest $p$ at which all runs tip. The settings are listed in
+Table~\ref{tab:settings}. The simulations of the first report used the same
+$N$, $\beta$ and $p$ grids, ten runs and $t\le1000$.
+
+\begin{table}[t]
+\centering
+\caption{Simulation settings. The trait means and spreads of the extended
+models are given together with the results.}
+\label{tab:settings}
+\begin{tabular}{ll}
+\toprule
+Setting & Value \\
+\midrule
+Population size $N$ & 1000 ($500$, $1000$, $2000$ for finite-size checks) \\
+Group size $k$ & 3 \\
+Mean conformity $\beta$ & $0.3$, $0.4$, $0.7$, $1$ \\
+Committed fraction $p$ & 0 to 0.2 in steps of 0.01 \\
+Committed agents & random or boldest \\
+Random number & group coin or agent coin \\
+Runs per point $R$ & 10 \\
+Maximum interactions & $10^6$ ($t=1000$) \\
+Recording interval & $N$ interactions (one unit of time) \\
+Averaging window & last 100 units of time \\
+Trait means and spreads & Table~\ref{tab:traits} or scanned \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Implementation and reproducibility}
+The model is implemented in Python 3.14.8 with Mesa 3.5.2~\cite{kazil2020utilizing}
+and NumPy 2.5.4 (class \texttt{NamingGameModel} in \texttt{model.py}). Groups
+are drawn without replacement with \texttt{random.sample}, and the traits and the
+set of committed agents are drawn with a NumPy generator. Both generators are
+initialised from the seed of the model, so a run is determined by its parameters
+and its seed. Run $r=0,\dots,R-1$ of every parameter set uses the integer seed $r$.
+The code, the survey preprocessing and the scripts for all figures are
+available in our repository.\footnote{\url{https://github.com/Lankovski12/Collective_behavior-Group_G}}
+
+\subsection{Verification}\label{sec:verification}
+We verify the implementation on four levels: limiting cases with a known
+outcome, reduction to the baseline, comparison with the mean-field
+description, and reproduction of published results.
+
+\textbf{\emph{Limiting cases.}} Automated tests check cases in which the outcome is
+known exactly: (i) for $p=0$ all agents keep $V_i=\{B\}$; (ii) agents in
+$\mathcal{C}$ never change their vocabulary; (iii) for $b_i=0$ and (iv) for
+$s_i=1$ no vocabulary changes; (v) for $\tau_i=1$ and $c_i=1$ the state AB never
+occurs, while it does for $\tau_i=0$; (vi) with the \emph{boldest} choice,
+$\mathcal{C}$ consists of the $\mathrm{round}(pN)$ agents with the highest
+$b_i$; and (vii) for $N=3000$ the sample mean and standard deviation of the drawn
+traits match $\mu$ and $\sigma$ to within $0.02$. All tests pass.
+
+\textbf{\emph{Reduction to the baseline.}} For $b_i=1$, $c_i=\beta$, $\tau_i=0$,
+$s_i=0$ and the group coin, Eq.~\ref{eq:update} reduces to the baseline rule.
+The random numbers are, however, used in a different order than in
+our first implementation: $\xi$ is drawn in every interaction, and
+$\mathcal{C}$ is a random subset rather than the first $\mathrm{round}(pN)$
+agents. The two implementations can therefore agree only statistically. We
+repeated all simulations of the first report ($N=1000$,
+$\beta\in\{0.3,0.4,0.7,1\}$, $p$ from 0 to 0.2 in steps of 0.01, ten runs, $t\le1000$)
+with the extended code and compared them point by point. For
+$\beta\ge0.4$, the mean $n_A+p$ of the two implementations differs by at most
+$0.0014$, and the transition lies in the same interval of the $p$ grid as in
+Table~\ref{tab:pc} ($0.02$--$0.03$, $0.08$--$0.09$ and $0.11$--$0.12$). For $\beta=0.3$,
+where the spread between runs is largest, the difference is at most $0.026$,
+and a Mann--Whitney test finds no significant difference ($p>0.05$) at any of
+the 84 points.
+
+\textbf{\emph{Mean field.}} For the baseline, we compare the simulations with the
+stationary solution of Eqs.~\ref{eq:mfA}--\ref{eq:mfB} and with the critical mass $p_c(\beta)$, as in
+Fig.~\ref{fig:baseline} and Table~\ref{tab:pc}. For the extensions, we use the cases in which the
+mean-field description stays closed:
+\begin{itemize}
+\item \emph{Homogeneous boldness} $b_i=b$. A silent interaction changes nothing,
+so silence only rescales time: the dynamics equal those of the baseline with
+$t\to bt$, and the stationary state, and hence $p_c$, does not depend on $b$. For
+$\beta=0.7$ and $b=0.5$, the transition in the simulations lies between
+$p=0.08$ and $0.09$, as in the baseline (ten runs, $N=1000$, time limit
+doubled).
+\item \emph{Homogeneous tolerance} $\tau_i=1/2$. For $k=3$, agreement is
+possible whenever at least one hearer knows $w$, which is the union rule
+of~\cite{iacopini2022group}, so the simulations can be compared with its
+mean-field description.
+\item \emph{Homogeneous belief strength} $s_i=s$. Every member resists
+independently with probability $s$. Each term of Eqs.~\ref{eq:mfA}--\ref{eq:mfB} describes a change
+of the vocabulary of one agent and is therefore multiplied by $1-s$, so in the
+mean-field description a homogeneous belief strength, too, only rescales time,
+$t\to(1-s)t$. In the simulations, however, members of the same group no longer
+change together, so a deviation from this prediction measures the effect of
+these correlations. For $\beta=0.7$ and $s=0.5$, the transition again lies
+between $p=0.08$ and $0.09$, so these correlations do not move it.
+
+\item \emph{Homogeneous tolerance} $\tau_i=1/2$. For $k=3$, agreement is
+possible whenever at least one hearer knows $w$, which is the union rule
+of~\cite{iacopini2022group}. We compare the simulations with
+Eqs.~\ref{eq:mfAu}--\ref{eq:mfBu}, whose critical mass is $0.005$, $0.053$ and
+$0.077$ for $\beta=0.4$, $0.7$ and $1$, lower than for the unanimity rule at
+every $\beta$.
+
+\item \emph{Heterogeneous conformity with the agent coin.} We divide the agents
+into classes with equal $c_i$ and write Eqs.~\ref{eq:mfA}--\ref{eq:mfB} for every class, with the
+probabilities $P_A$, $P_B$, $q_A$ and $q_B$ taken over the whole population. With
+the group coin, the members of a group do not decide independently, so this
+case is checked only by comparing the simulations with the two coins.
+\end{itemize}
+In each case, we compare the stationary $n_A+p$ and $p_c$ from the simulations
+with the mean-field values over the same grid of $p$ as in Fig.~\ref{fig:baseline}.
+
+\textbf{\emph{Published results.}} In addition to the results for $k=3$ under the
+unanimity rule (Fig.~\ref{fig:baseline}, Table~\ref{tab:pc}), we reproduce two results with a known
+reference value. For pairwise interactions ($k=2$) with $\beta=1$, the model
+reduces to the NG with committed agents, whose critical mass is about
+10\%~\cite{xie2011social}. In our simulations (ten runs, $N=1000$), all
+runs kept convention B at $p=0.08$ and all reached consensus on A for
+$p\ge0.10$. For $k=3$ with $\tau_i=1/2$ for all agents, the
+critical mass must agree with the union rule
+of~\cite{iacopini2022group}. A further check is the dependence of $p_c$ on the
+group size $k$ reported in~\cite{iacopini2022group}.
+
+\textbf{\emph{Survey-based agents.}} When the agents are drawn from survey
+respondents (Sec.~\ref{sec:survey}), we check that the drawn traits reproduce the weighted
+means, standard deviations and correlations of the survey to within the
+sampling error.
+
+\textbf{\emph{Statistics and finite size.}} Points, error bars and the transition
+interval are defined as in Sec.~\ref{sec:sim}; we use the criterion $o>1/2$
+instead of consensus because with heterogeneous agents consensus on A can be
+impossible. To separate finite-size effects from the effects of heterogeneity,
+we repeat selected points for $N\in\{500,1000,2000\}$ and check that the
+simulations approach the mean-field values as $N$ grows.
+
+\section{Results}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1.png}
+\caption{Baseline model with groups of three under the unanimity rule.
+(a) Stationary fraction of agents holding only A, $n_A^{*}+p$, as a function
+of the committed fraction $p$. Lines show the mean-field solution of
+Eqs.~\ref{eq:mfA}--\ref{eq:mfB}; dots show the mean over ten agent-based
+simulations with $N=1000$, and error bars one standard deviation.
+(b) Mean-field phase diagram of $n_A^{*}+p$ in the $(\beta,p)$ plane. In the
+dark region the committed minority overturns the convention, in the light
+region below it the convention B survives, and for $\beta\lesssim1/3$ the two
+names coexist.}
+\label{fig:baseline}
+\end{figure}
+
+\paragraph*{Mean-field solution}
+The mean-field phase diagram (Fig.~\ref{fig:baseline}b) shows two distinct
+regimes. For $\beta\lesssim1/3$, the population never reaches consensus: a large
+fraction of agents keeps both names, and $n_A^{*}+p$ grows continuously with
+$p$. For $\beta\gtrsim1/3$, the stationary state changes abruptly. Below a
+critical value $p_c(\beta)$, the committed minority converts only a few agents
+and B remains the convention; above it, the whole population adopts A. The
+critical mass grows with $\beta$ (Table~\ref{tab:pc}): a minority of about 3\%
+suffices at $\beta=0.4$, whereas about 12.5\% is needed at $\beta=1$. A
+committed minority is therefore most effective when agents are only moderately
+susceptible to social influence, as reported by Iacopini
+\emph{et al.}~\cite{iacopini2022group}. For comparison, the pairwise NG with
+$\beta=1$ has a critical mass of about 10\%~\cite{xie2011social}. At
+$\beta=0.3$, the condition $n_A^{*}+p>1/2$ is met already for $p\approx1.7\%$,
+but here it reflects a mixed state rather than a switch to a new convention.
+
+\begin{table}[t]
+\centering
+\caption{Critical mass for groups of three. The mean-field value $p_c$ was
+obtained by bisection; the simulation interval gives the largest $p$ on our
+grid at which all runs kept convention B and the smallest $p$ at which all runs
+reached consensus on A.}
+\label{tab:pc}
+\begin{tabular}{ccc}
+\hline
+$\beta$ & $p_c$ (mean field) & transition in simulations \\
+\hline
+0.4 & 0.032 & $0.02$--$0.03$ \\
+0.7 & 0.092 & $0.08$--$0.09$ \\
+1.0 & 0.125 & $0.11$--$0.12$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph*{Agent-based simulations}
+The simulations reproduce the mean-field results closely
+(Fig.~\ref{fig:baseline}a). For $\beta\ge0.4$ and $p<p_c$, the simulated
+$n_A+p$ differs from the mean-field value by less than $0.005$, and the spread
+between runs is negligible. Above $p_c$, all ten runs end in consensus on A.
+In the coexistence regime ($\beta=0.3$), the simulations follow the mean-field
+curve to within about $0.02$ up to $p\approx0.14$, with a larger spread between
+runs.
+
+The simulations deviate from the mean-field description in two ways, both due
+to the finite size of the population. First, the transition occurs slightly
+below the mean-field critical mass: at $p=0.03$, $0.09$ and $0.12$, which lie
+0.002--0.005 below $p_c$, all runs reached consensus on A
+(Table~\ref{tab:pc}). Close to $p_c$, the state dominated by B is only weakly
+stable, and random fluctuations are enough to push a population of 1000 agents
+across the threshold within the simulated time. Second, at $\beta=0.3$ and
+$p\gtrsim0.15$, the simulated values lie above the mean-field curve, and for
+$p\ge0.19$ all runs end with every agent holding A. In this regime, only a few
+agents hold B alone; they can disappear by chance, and since consensus on A is
+an absorbing state, the population cannot return to coexistence.
+
+\section{Discussion}
+
+We reimplemented the higher-order naming game of Iacopini
+\emph{et al.}~\cite{iacopini2022group} for groups of three and verified it in
+two independent ways: the update rule matches the reference implementation,
+and the simulations agree with the mean-field equations. The baseline
+reproduces the main finding of the original study. The critical mass depends
+strongly on how readily agents yield to the group: it is smallest for $\beta$
+just above $1/3$, where a committed minority of about 3\% overturns the
+convention, and increases to about 12.5\% when agreement always succeeds.
+Agents who are open to influence but do not give up their view at once thus
+make a population easier to tip. When they are too reluctant
+($\beta\lesssim1/3$), the population no longer converges on any single
+convention.
+
+Our results also show where the mean-field description reaches its limits. In a
+population of 1000 agents, the critical mass is slightly lower than predicted,
+because fluctuations allow the system to escape from a weakly stable state, and
+in the coexistence regime the minority name can be lost by chance. Both effects
+are expected to weaken as $N$ grows.
+
+The baseline has several limitations. We considered only a homogeneously mixed
+population, groups of exactly three and the unanimity rule, whereas Iacopini
+\emph{et al.}~\cite{iacopini2022group} also studied larger groups, the union
+rule and empirical hypergraphs. We used ten runs per parameter pair and a
+coarse grid in $p$, so the transition in the simulations is located only to
+within $0.01$. Most importantly, all non-committed agents are identical and
+differ only in their vocabulary.
+
+This last limitation is the focus of our future work. Because the critical mass
+depends so strongly on $\beta$, we expect the spread of individual conformity
+$c_i$ around the same mean to change the outcome, for example when only a
+fraction of the population lies above $1/3$. Boldness will reduce the number of
+names actually spoken, so that the views of silent agents remain invisible to
+others, while tolerance and belief strength will soften the agreement rule and
+the binary notion of commitment. In the next stage, we will implement these
+traits one at a time, starting with conformity, compare each variant with the
+baseline presented here, and choose a survey dataset from which to estimate the
+trait distributions.
+
+\acknow{LT mostly wrote the report and fixed some minor problems with the code. MK reimplemented the original article then reviewed and edited the report.}
+
+\showacknow{}
+
+\bibliography{references}
+
+\end{document}
